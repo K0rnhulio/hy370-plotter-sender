@@ -1,0 +1,9 @@
+# Build & packaging artifacts
+build/
+dist/
+*.spec
+__pycache__/
+*.py[cod]
+
+# Local user configuration
+hy370_sender_config.json
