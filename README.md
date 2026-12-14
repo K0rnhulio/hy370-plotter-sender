@@ -5,7 +5,7 @@ Standalone Windows desktop tool for previewing `.plt` cut files and streaming th
 ## Features
 
 - **Zero external dependencies** — built entirely on the Python 3 standard library (`tkinter` + native Win32 `ctypes`).
-- **Drag & Drop** — drop one or more `.plt` files (or an entire folder) anywhere onto the window, or drag a `.plt` file directly onto `HY370_Sender.exe` / `Launch_HY370_Sender.bat`.
+- **Drag & Drop & Context Menu** — drop one or more `.plt` files (or an entire folder) anywhere onto the window, or drag a `.plt` file directly onto `HY370_Sender.exe` / `Launch_HY370_Sender.bat`. Right-click any listed `.plt` file for **Open Folder Location**, **Copy Full Path**, **Send to HY370**, or **Remove from Dropped List**.
 - **Interactive `.plt` Preview** — parses both **HY370 DMPL** (`FSIZE`, `CMD:32`, `TB26`, `P0`/`P1`, `U`/`D`) and **standard HPGL** (`PU`, `PD`, `PA`, `PR`, `SP`) files:
   - Paper sheet boundary, mark-to-mark frame, and 4 corner registration marks
   - Color-coded tool paths (`P0` green dashed creases, `P1` blue cuts, additional tools in distinct colors)

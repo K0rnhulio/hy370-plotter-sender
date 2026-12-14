@@ -18,6 +18,7 @@ import os
 import queue
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -1054,11 +1055,13 @@ class HY370SenderApp(tk.Tk):
         sb.pack(side="right", fill="y")
         self.listbox.bind("<<ListboxSelect>>", self._on_select)
         self.listbox.bind("<Delete>", lambda _e: self.remove_selected_pinned())
+        self.listbox.bind("<Button-3>", self._on_listbox_right_click)
 
         # Selected file path readout
         self.selected_lbl = tk.Label(left, text="", fg="#9e9eb0", bg="#18181f",
                                      font=("Consolas", 8), anchor="w", justify="left")
         self.selected_lbl.pack(fill="x", pady=(0, 6))
+        self.selected_lbl.bind("<Button-3>", self._on_selected_lbl_right_click)
 
         # Big Send button
         self.send_btn = tk.Button(
@@ -1236,6 +1239,85 @@ class HY370SenderApp(tk.Tk):
         if len(self.pinned_files) != before:
             self._save_config()
             self.refresh_files()
+
+    def _is_pinned(self, path: str) -> bool:
+        norm = os.path.normcase(os.path.abspath(path))
+        return any(os.path.normcase(os.path.abspath(p)) == norm for p in self.pinned_files)
+
+    def _on_listbox_right_click(self, event) -> None:
+        if not self.files or self.listbox.size() == 0:
+            return
+        idx = self.listbox.nearest(event.y)
+        bbox = self.listbox.bbox(idx)
+        if not bbox or event.y < bbox[1] or event.y > bbox[1] + bbox[3]:
+            return
+        self.listbox.selection_clear(0, tk.END)
+        self.listbox.selection_set(idx)
+        self.listbox.activate(idx)
+        self._on_select()
+        self._show_file_context_menu(self.files[idx], event.x_root, event.y_root)
+
+    def _on_selected_lbl_right_click(self, event) -> None:
+        sel = self.listbox.curselection()
+        if not sel or sel[0] >= len(self.files):
+            return
+        self._show_file_context_menu(self.files[sel[0]], event.x_root, event.y_root)
+
+    def _show_file_context_menu(self, path: str, x_root: int, y_root: int) -> None:
+        menu = tk.Menu(
+            self,
+            tearoff=0,
+            bg="#262632",
+            fg="#f0f0f5",
+            activebackground="#2563eb",
+            activeforeground="#ffffff",
+            relief="flat",
+            font=("Segoe UI", 9),
+        )
+        menu.add_command(label="Open Folder Location", command=lambda p=path: self.open_folder_location(p))
+        menu.add_command(label="Copy Full Path", command=lambda p=path: self.copy_file_path(p))
+        menu.add_separator()
+        menu.add_command(label="Send to HY370", command=self.send_selected)
+        if self._is_pinned(path):
+            menu.add_separator()
+            menu.add_command(label="Remove from Dropped List", command=self.remove_selected_pinned)
+        try:
+            menu.tk_popup(x_root, y_root)
+        finally:
+            menu.grab_release()
+
+    def open_folder_location(self, path: str) -> None:
+        norm = os.path.normpath(os.path.abspath(path))
+        if os.path.isfile(norm):
+            try:
+                if os.name == "nt":
+                    subprocess.Popen(["explorer", "/select,", norm])
+                else:
+                    os.startfile(os.path.dirname(norm))  # type: ignore[attr-defined]
+                self.footer.config(text=f"Opened folder: {os.path.dirname(norm)}", fg="#7dd3fc")
+            except Exception as exc:
+                messagebox.showerror("Open Folder Error", f"Could not open Explorer:\n{exc}")
+            return
+
+        parent = os.path.dirname(norm)
+        if os.path.isdir(parent):
+            try:
+                if os.name == "nt":
+                    subprocess.Popen(["explorer", parent])
+                else:
+                    os.startfile(parent)  # type: ignore[attr-defined]
+                self.footer.config(text=f"File missing; opened parent folder: {parent}", fg="#fbbf24")
+            except Exception as exc:
+                messagebox.showerror("Open Folder Error", f"Could not open folder:\n{exc}")
+        else:
+            messagebox.showwarning("Folder Not Found", f"Neither file nor folder exists:\n{norm}")
+
+    def copy_file_path(self, path: str) -> None:
+        norm = os.path.normpath(os.path.abspath(path))
+        self.clipboard_clear()
+        self.clipboard_append(norm)
+        self.update_idletasks()
+        self.footer.config(text=f"Copied path: {norm}", fg="#7dd3fc")
 
     def _on_select(self, _event=None):
         sel = self.listbox.curselection()
