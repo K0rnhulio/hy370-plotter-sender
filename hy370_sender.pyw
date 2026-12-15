@@ -774,10 +774,43 @@ class PltPreviewCanvas(tk.Frame):
             # Subtle drop shadow
             c.create_rectangle(sx0 + 4, sy0 + 4, sx1 + 4, sy1 + 4, fill="#0b0b10", outline="")
             c.create_rectangle(sx0, sy0, sx1, sy1, fill="#f7f7f2", outline="#9ca3af", width=1.5)
-            # Sheet dimension label above sheet
+            # Sheet dimension label below sheet (leaves top free for HY370 feed arrow)
             dim_text = f"{sheet[2] - sheet[0]:.1f} × {sheet[3] - sheet[1]:.1f} mm"
-            c.create_text((sx0 + sx1) / 2, sy0 - 11, text=dim_text, fill="#9ca3af",
+            c.create_text((sx0 + sx1) / 2, sy1 + 12, text=dim_text, fill="#9ca3af",
                           font=("Consolas", 8))
+
+            # HY370 leading feed-edge arrow & banner (U = 0 enters rollers first)
+            if doc.dialect == "HY370" and doc.has_sheet_header:
+                if self.rotate_feed.get():
+                    # Feed landscape: U = 0 is LEFT edge (sx0)
+                    cy_s = (sy0 + sy1) / 2
+                    ax0, ay0 = self._w2s(3.0, (sheet[1] + sheet[3]) / 2)
+                    ax1, ay1 = self._w2s(6.8, (sheet[1] + sheet[3]) / 2 - 2.6)
+                    ax2, ay2 = self._w2s(6.8, (sheet[1] + sheet[3]) / 2 - 0.8)
+                    ax3, ay3 = self._w2s(11.0, (sheet[1] + sheet[3]) / 2 - 0.8)
+                    ax4, ay4 = self._w2s(11.0, (sheet[1] + sheet[3]) / 2 + 0.8)
+                    ax5, ay5 = self._w2s(6.8, (sheet[1] + sheet[3]) / 2 + 0.8)
+                    ax6, ay6 = self._w2s(6.8, (sheet[1] + sheet[3]) / 2 + 2.6)
+                    c.create_polygon(ax0, ay0, ax1, ay1, ax2, ay2, ax3, ay3, ax4, ay4, ax5, ay5, ax6, ay6,
+                                     fill="#ea580c", outline="")
+                    c.create_text(sx0 - 10, cy_s, text="◀ FEED\nFIRST", fill="#fb923c",
+                                  font=("Segoe UI", 8, "bold"), anchor="e", justify="right")
+                else:
+                    # Sheet portrait: U = 0 is TOP edge (sy0)
+                    cx_mm = (sheet[0] + sheet[2]) / 2
+                    pts_mm = [
+                        (cx_mm, 3.0),
+                        (cx_mm + 2.6, 6.8),
+                        (cx_mm + 0.8, 6.8),
+                        (cx_mm + 0.8, 11.0),
+                        (cx_mm - 0.8, 11.0),
+                        (cx_mm - 0.8, 6.8),
+                        (cx_mm - 2.6, 6.8),
+                    ]
+                    poly = [coord for px_m, py_m in pts_mm for coord in self._w2s(px_m, py_m)]
+                    c.create_polygon(*poly, fill="#ea580c", outline="")
+                    c.create_text((sx0 + sx1) / 2, sy0 - 11, text="▲ FEED THIS EDGE FIRST (HY370 U=0) ▲",
+                                  fill="#fb923c", font=("Segoe UI", 8, "bold"))
         else:
             x0, y0, x1, y1 = self._world_bounds
             pad_mm = max(x1 - x0, y1 - y0) * 0.05
@@ -850,6 +883,8 @@ class PltPreviewCanvas(tk.Frame):
             sox, soy = self._w2s(ox, oy)
             c.create_line(sox - 6, soy, sox + 6, soy, fill="#ef4444", width=1.2)
             c.create_line(sox, soy - 6, sox, soy + 6, fill="#ef4444", width=1.2)
+            c.create_text(sox + 8, soy + 8, text="0,0", fill="#ef4444",
+                          font=("Consolas", 7, "bold"), anchor="nw")
 
     def _on_wheel(self, event):
         factor = 1.15 if event.delta > 0 else (1.0 / 1.15)
